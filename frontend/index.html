@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141412">
+  <meta name="description" content="Start with a song you love and find similar music with Resonance.">
+  <title>Resonance — Music Discovery</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23141412'/%3E%3Cpath d='M6 17v6m7-13v20m7-25v30m7-22v14m7-10v6' stroke='%23ef7247' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Fraunces:ital,opsz,wght@0,72,400;0,72,600;1,72,400&amp;display=swap" media="print" onload="this.media='all'">
+  <script defer src="./script.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="diagonal" viewBox="0 0 24 24">
+      <path d="M5 19 19 5M6 5h13v13"/>
+    </symbol>
+    <symbol id="right" viewBox="0 0 24 24">
+      <path d="M4 12h16m-7-7 7 7-7 7"/>
+    </symbol>
+  </svg>
+
+  <header class="wrap masthead">
+    <a href="./" class="brand" id="home" aria-label="Resonance home">
+      <svg viewBox="0 0 42 40" aria-hidden="true" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="3.6">
+        <path d="M3 17v6m6-12v18m6-24v30M21 9v22m6-27v32m6-24v16m6-11v6"/>
+      </svg>
+      Resonance
+    </a>
+    <div id="compact-search"></div>
+    <div id="history">
+      <button type="button" id="history-button" aria-expanded="false" aria-controls="recent-panel">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4.5V10h5.5M3.25 9.5a9 9 0 1 1 .6 6.4M12 7.2V12l3.5 2.2"/>
+        </svg>
+        <span>Recently explored</span>
+      </button>
+      <div id="recent-panel" class="panel" hidden></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="start" aria-labelledby="headline">
+      <svg id="sound-lines" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="wrap hero">
+        <div class="introduction">
+          <p class="eyebrow">Music discovery</p>
+          <h1 id="headline">One song leads<br>to <em>another.</em></h1>
+          <p class="subtitle">Start with a song you love. Discover where it takes you.</p>
+          <div id="landing-search">
+            <div id="search" role="search">
+              <div class="search-field">
+                <svg class="icon magnifier" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>
+                </svg>
+                <input id="query" type="text" role="combobox" aria-label="Search for a song"
+                  aria-controls="matches" aria-autocomplete="list" aria-expanded="false"
+                  aria-describedby="search-help" aria-keyshortcuts="/" enterkeyhint="search"
+                  placeholder="Search for a song..." autocomplete="off" spellcheck="false" autocapitalize="none">
+                <span id="search-help" class="sr-only">Type at least two characters. Use the arrow keys to highlight a song and Enter to select it. Escape closes the list.</span>
+                <span id="spinner" hidden aria-hidden="true"></span>
+                <button type="button" id="clear" aria-label="Clear search" hidden>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+                <kbd aria-hidden="true">/</kbd>
+              </div>
+              <div class="panel" id="search-panel" hidden>
+                <ul id="matches" role="listbox" aria-label="Matching songs"></ul>
+                <div class="notice" id="search-notice" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pressing" aria-hidden="true">
+          <div class="disc">
+            <svg viewBox="0 0 120 120" class="label">
+              <circle cx="60" cy="60" r="59" fill="#e66538" stroke="#ee8558"/>
+              <g fill="none" stroke="#291e16" stroke-width=".65">
+                <circle cx="60" cy="60" r="55" stroke-dasharray="1 2"/>
+                <circle cx="60" cy="60" r="48"/>
+                <circle cx="60" cy="60" r="21" opacity=".55"/>
+                <path d="M14 51h19m54 0h19M14 68h19m54 0h19M43 82h34m-30 4h26m-22 4h18"/>
+                <circle cx="60" cy="60" r="4.2" fill="#141412" stroke="#ec9069" stroke-width="1.6"/>
+              </g>
+              <g fill="#291e16" text-anchor="middle" font-family="Arial, sans-serif">
+                <text x="60" y="30" font-family="Georgia, serif" font-size="10" letter-spacing="-.5">Resonance</text>
+                <text x="60" y="35" font-size="3" letter-spacing="1.4">RECORDS</text>
+                <text x="24" y="61" font-size="6">33⅓</text>
+                <text x="96" y="62" font-size="7" font-weight="bold">A</text>
+                <text x="60" y="99" font-size="4" letter-spacing="1">STEREO</text>
+              </g>
+            </svg>
+          </div>
+          <div class="sleeve hero-cover" id="hero-cover"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap" id="discovery" hidden>
+      <section class="pick" aria-labelledby="picked-title">
+        <div class="pressing" aria-hidden="true">
+          <div class="disc"><span class="label"></span></div>
+          <div id="pick-cover"></div>
+        </div>
+        <div class="pick-info">
+          <p class="eyebrow">Your pick</p>
+          <h1 id="picked-title" tabindex="-1" dir="auto"></h1>
+          <p id="picked-artist" dir="auto"></p>
+          <button type="button" class="text-button" id="change">Change song
+            <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg>
+          </button>
+        </div>
+        <button id="previous" type="button" class="text-button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+          Back to previous song
+        </button>
+      </section>
+      <section class="collection" aria-labelledby="collection-title">
+        <h2 id="collection-title">On the same <em>wavelength.</em></h2>
+        <p id="summary" role="status"></p>
+        <div id="feedback" class="notice" hidden></div>
+        <ul id="gallery" aria-label="Recommended songs"></ul>
+      </section>
+    </div>
+    <div class="sr-only" id="announcer" role="status" aria-atomic="true"></div>
+    <noscript>Enable JavaScript to search for music.</noscript>
+  </main>
+
+  <footer class="wrap">
+    <span>Built by <strong>Aman Kumar</strong></span>
+    <span>Powered by <strong>Word2Vec</strong></span>
+  </footer>
+
+  <template id="row">
+    <span class="metadata">
+      <span class="title" dir="auto"></span>
+      <span class="artist" dir="auto"></span>
+    </span>
+    <svg class="icon" aria-hidden="true"><use href="#right"/></svg>
+  </template>
+  <template id="record">
+    <li>
+      <button class="album" type="button">
+        <span class="jacket">
+          <span class="disc" aria-hidden="true"></span>
+          <span class="action">Find similar <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span>
+        </span>
+        <span class="metadata">
+          <span class="title" dir="auto"></span>
+          <span class="artist" dir="auto"></span>
+        </span>
+      </button>
+    </li>
+  </template>
+</body>
+</html>

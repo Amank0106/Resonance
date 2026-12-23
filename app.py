@@ -3,9 +3,17 @@ from gensim.models import KeyedVectors
 import pandas as pd
 from recommendor import Recommendor
 from search import Search
+from fastapi.middleware.cors import CORSMiddleware
 
 app =FastAPI(title="music_recommendor",
     version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
 @app.get('/')
 def home():
     return {"message":"ready for some music !!!!"}

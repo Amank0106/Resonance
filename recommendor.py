@@ -24,11 +24,9 @@ class Recommendor():
         return l[1:k+1]
 
     def print_recomendation(self,song_id,k):
-           similar=np.array(self.top_k(song_id,k))[:,0]
-           songs=[]
-           for song_id in similar :
-                 songs.append(self.show(song_id))
-           return pd.DataFrame(songs)
+           ids=[sid for sid,score in self.top_k(song_id,k)]
+
+           return self.song_df.loc[ids]
              
          
   
