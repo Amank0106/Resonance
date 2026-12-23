@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from gensim.models import keyedvectors
+from gensim.models import KeyedVectors
 import pandas as pd
 from recommendor import Recommendor
 from search import Search
@@ -8,4 +8,18 @@ app =FastAPI(title="music_recommendor",
 @app.get('/')
 def home():
     return {"message":"ready for some music !!!!"}
+
+model=KeyedVectors.load("model/embeddings.kv")
+song_df=pd.read_csv("data/song.csv",dtype={"id":str})
+song_df=song_df.set_index("id")
+song_df.index=song_df.index.str.strip()
+recommendor=Recommendor(model,song_df)
+search=Search(song_df)
+
+@app.get('/search')
+def search_input(query:str):
+    results=search.fuzzysearch(query)
+    return results.reset_index().to_dict(orient='records')
+
+
 
