@@ -18,8 +18,8 @@ class Recommendor():
     def top_k(self,idx,k):
         l=[]
         v=self.model[idx]
-        for song_id in self.model.wv.index_to_key:
-                l.append([song_id,self.cosine_similarity(v,self.model.wv[song_id])])
+        for song_id in self.model.index_to_key:
+                l.append([song_id,self.cosine_similarity(v,self.model[song_id])])
         l.sort(key=lambda x:x[1],reverse=True)
         return l[1:k+1]
 

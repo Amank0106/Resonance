@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 from gensim.models import KeyedVectors
 import pandas as pd
 from recommendor import Recommendor
 from search import Search
+
 app =FastAPI(title="music_recommendor",
     version="1.0.0")
 @app.get('/')
@@ -20,6 +21,13 @@ search=Search(song_df)
 def search_input(query:str):
     results=search.fuzzysearch(query)
     return results.reset_index().to_dict(orient='records')
+
+@app.get('/recommendation')
+def recommend(song_id:str,k:int=10):
+    result=recommendor.print_recomendation(song_id,k)
+    return result.reset_index().to_dict(orient='records')
+
+
 
 
 
