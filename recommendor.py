@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from gensim.models import KeyedVectors
 model=KeyedVectors.load('model/embeddings.kv')
-class recommendor():
+class Recommendor():
     def __init__(self,model,song_df):
         self.model=model
         self.song_df=song_df
