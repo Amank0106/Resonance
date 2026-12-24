@@ -2,127 +2,104 @@
 
 *One song leads to another.*
 
-Resonance recommends music from the way songs appear together in playlists. Search for **Sway**, pick Dean Martin or The Pussycat Dolls, and get a different starting point for discovery. Each recording has its own song ID and embedding, even when two titles are identical. The recommendation engine implements cosine similarity, exhaustive nearest-neighbour search and Top-K ranking in Python and NumPy using learned Word2Vec embeddings.
+Search for a song, pick the artist, and explore **20 recommendations** based on which tracks appear near each other in playlists. Choose **Find similar** on any recommendation to start a new set, or open the song in Spotify search.
 
-**Built with** Python, Gensim, NumPy, Pandas, RapidFuzz and FastAPI. The web app is deployed on **Streamlit Community Cloud**.
+I trained Word2Vec on playlist sequences and implemented the **cosine similarity and top-k search** in Python and NumPy. FastAPI serves both the recommendation API and the HTML, CSS and JavaScript frontend on Render.
 
-<!-- Add the public Streamlit app URL here. -->
+<!-- Add the public Render URL ending in /resonance/ here. -->
 
-## How it works
+## Preview
 
-1. **Find a recording.** RapidFuzz compares the query against song titles using `WRatio`. The search returns up to five matches with artist names and song IDs.
-2. **Look up the song vector.** A Word2Vec model learns a 32-dimensional embedding for each song ID from nearby tracks in playlists. Songs can learn similar vectors even if they never appear together, provided they occur in similar surroundings.
-3. **Rank the catalog.** The custom recommender retrieves the query vector and searches the embedding vocabulary, computes cosine similarity for each candidate, sorts the scores in descending order and returns the top K songs with their metadata.
+![Resonance homepage with song search and vinyl artwork](images/homepage.png)
 
-The model learns from playlist order. It has no access to audio, lyrics or an individual listener’s history. A high score means two songs have similar playlist contexts, so it can surface connections across artists and genres.
-
-## Custom recommendation engine
-
-Gensim is used to train Word2Vec and store the learned embeddings. The retrieval algorithm is implemented independently. Gensim's `most_similar()` is used only as a reference to verify the implementation.
-
-### Cosine similarity
-
-The similarity between two song vectors is calculated as
-
-$$
-\operatorname{cosine}(a,b)=\frac{a\cdot b}{\lVert a\rVert_2\lVert b\rVert_2}
-$$
-
-```python
-def cosine_similarity(a, b):
-    dot_product = np.dot(a, b)
-    product = np.linalg.norm(a) * np.linalg.norm(b)
-    return dot_product / product
-```
-
-### Top-K retrieval
-
-- Retrieve the selected song's embedding from the trained KeyedVectors.
-- Iterate over the song IDs in the vocabulary and calculate their similarity scores.
-- Sort the song ID and score pairs by descending similarity.
-- Exclude the query song and keep the top K candidates.
-- Resolve the recommended song IDs to their titles and artists using Pandas.
-
-The exhaustive search takes $O(Nd)$ time for cosine similarity and $O(N\log N)$ for full sorting, where $N$ is the vocabulary size and $d=32$ is the embedding dimension.
-
-Song title search is handled separately through RapidFuzz's `WRatio` scorer. The `Search` class uses the returned song IDs to look up artists and titles, while the `Recommendor` class handles vector similarity and ranking. Both are reusable Python modules exposed through FastAPI.
-
-## Try the API locally
-
-Use Python 3.11 and run the following commands from the repository root. The examples use Windows PowerShell.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-Before starting the API, check that these files are available locally.
-
-| Path | Contents |
+| Recommendations | Mobile view |
 | --- | --- |
-| `data/song.csv` | Song metadata with columns `id`, `title` and `artists` |
-| `model/embeddings.kv` | Trained Gensim KeyedVectors and any companion files saved alongside them |
+| <img src="images/recommendations.png" alt="Selected song and recommended tracks displayed as record sleeves" width="680"> | <img src="images/mobile.png" alt="Resonance on a phone" width="200"> |
 
-If either file is missing, follow [Rebuild the model](#rebuild-the-model) below.
+## Explore music
 
-```powershell
-python -m uvicorn main:app --reload
-```
+- **Search by title.** RapidFuzz handles partial titles and typos. Check the artist beside each match to distinguish recordings with the same name.
+- **Follow a recommendation.** Select a record sleeve to find similar songs. Use **Recently explored** to revisit earlier picks.
+- **Play on Spotify.** Open a Spotify search for the title and artist in a new tab, then choose the recording to play.
+- **Share a discovery.** Send someone a link to your selected song and its recommendations.
 
-Open [Swagger UI](http://127.0.0.1:8000/docs) to try the endpoints.
+## How the recommender works
 
-| Request | Result |
+Searching for *Sway* can turn up recordings by Dean Martin and The Pussycat Dolls. Each has its own ID. The title helps you find the recording, while the ID determines which vector the recommender uses.
+
+### 1. Learn from playlists
+
+The training notebook uses the YES dataset’s [playlist sequences](https://storage.googleapis.com/maps-premium/dataset/yes_complete/train.txt) and [song metadata](https://storage.googleapis.com/maps-premium/dataset/yes_complete/song_hash.txt). Word2Vec treats each playlist as a sentence and each song ID as a word. Songs that appear among similar neighbors can end up close together in the embedding space, even if they rarely appear together.
+
+| Word2Vec setting | Value |
 | --- | --- |
-| [GET /](http://127.0.0.1:8000/) | Welcome message |
-| [GET /search?query=sway](http://127.0.0.1:8000/search?query=sway) | Matching recordings with titles, artists and IDs |
-| [GET /recommendation?song_id=16353&k=5](http://127.0.0.1:8000/recommendation?song_id=16353&k=5) | Five recommendations for Dean Martin’s *Sway* |
-
-For another song, copy its `id` from the search response into `song_id`. Omit `k` to request ten recommendations.
-
-## Rebuild the model
-
-The training notebook uses the YES playlist dataset. It reads [song sequences](https://storage.googleapis.com/maps-premium/dataset/yes_complete/train.txt) and a separate [song ID, title and artist lookup](https://storage.googleapis.com/maps-premium/dataset/yes_complete/song_hash.txt).
-
-Run the preprocessing and training cells in `notebook/`. Keep song IDs as strings and strip surrounding whitespace so the metadata index matches the embedding keys.
-
-| Training setting | Value |
-| --- | --- |
-| Word2Vec architecture | CBOW |
+| Architecture | CBOW |
 | Vector dimensions | 32 |
 | Maximum context window | 20 |
 | Negative samples | 50 |
 | Minimum song frequency | 1 |
 | Training workers | 4 |
 
-With the notebook working directory set to the repository root, export the trained vectors and indexed metadata.
+The context window controls how far the model looks around a song during training. The number of recommendations is a separate setting, `k`, which can change without retraining.
+
+### 2. Find the recording
+
+The `Search` class in `search.py` scores song titles with RapidFuzz’s `WRatio` and returns up to five matches. The selected ID connects the metadata in pandas to the trained Gensim `KeyedVectors`. Both use string IDs with surrounding whitespace removed.
+
+### 3. Rank the catalog
+
+The `Recommendor` class in `recommendor.py` compares the selected vector with every song vector using cosine similarity.
+
+```python
+def cosine_similarity(a, b):
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+```
+
+The recommender sorts the scores from highest to lowest, skips the selected song and looks up the titles and artists for the top *k* results. For *N* songs with *d* dimensions, scoring takes O(Nd) time and sorting takes O(N log N).
+
+**Implementation check.** For one test song, the custom search returned the same 10 IDs in the same order as Gensim’s `most_similar()`, with small floating-point differences in the scores. I used that function only to check the ranking implementation. Recommendation quality on held-out playlists remains unmeasured.
+
+## Run locally
+
+Use Python 3.11 and run these commands in PowerShell from the repository root. The app expects `data/song.csv`, `model/embeddings.kv` and any companion vector files saved alongside it.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --reload
+```
+
+Open [Resonance](http://127.0.0.1:8000/resonance/) or try the endpoints in [Swagger UI](http://127.0.0.1:8000/docs). FastAPI serves the files in `frontend/` under `/resonance/`.
+
+### API examples
+
+| Request | Response |
+| --- | --- |
+| [GET /search?query=sway](http://127.0.0.1:8000/search?query=sway) | Up to five matches with song IDs, titles and artists |
+| [GET /recommendation?song_id=16353&k=20](http://127.0.0.1:8000/recommendation?song_id=16353&k=20) | Up to 20 recommendations for the selected ID |
+
+To try another recording, use its `id` from the search response as `song_id`.
+
+### Rebuild the embeddings
+
+Run the preprocessing and training cells in `notebook/` with the repository root as the working directory. Once `song_df` is indexed by song ID, export the metadata and vectors.
 
 ```python
 from pathlib import Path
 
 Path("model").mkdir(exist_ok=True)
 Path("data").mkdir(exist_ok=True)
-
 model.wv.save("model/embeddings.kv")
 song_df.to_csv("data/song.csv", index_label="id")
 ```
 
-The application loads the saved vectors directly with `KeyedVectors.load()`. Training only needs to run again when rebuilding the embeddings.
+At startup, `app.py` loads the vectors with `KeyedVectors.load()`. The server can answer requests without training the model again.
 
-## Using the Streamlit app
+## Limitations
 
-1. Enter a song title. A partial title or a small typo is fine.
-2. Check the artist and select the recording you want.
-3. Explore the ten recommendations, then try a different recording to compare the results.
-
-The hosted app runs in your browser. The local FastAPI setup above is for developers who want to test the endpoints or build their own interface.
-
-## Validation and limitations
-
-In a notebook check, the independently implemented cosine similarity and Top-K retrieval returned **10 out of 10 matching song IDs in the same order** as Gensim's `most_similar()` for one query, with only small floating-point differences in scores. The application uses the custom retrieval algorithm. This comparison checks its implementation for the tested query. Recommendation quality on unseen playlists remains unmeasured.
-
-Songs that appear only once have very little training context. A useful next experiment is to hold out playlists before training, hide one track per playlist and measure how often it appears in the top ten recommendations.
+The model learns from playlist context. It has no audio, lyrics or personal listening history to work with. A track that appears only once has very little context, and a new song needs an embedding before it can be recommended.
 
 ---
 
-Built by **Aman Kumar**
+Built by [Aman Kumar](https://github.com/Amank0106)

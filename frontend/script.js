@@ -421,7 +421,7 @@ function openSearchPanel() {
 }
 
 function renderSearchResults(songs) {
-  results = songs.slice(0, 5);
+  results = songs;
   matches.replaceChildren();
   activeIndex = -1;
   input.removeAttribute("aria-activedescendant");
