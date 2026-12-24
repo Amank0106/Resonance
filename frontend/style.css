@@ -545,3 +545,14 @@ kbd {
     transform: translate(2px, -2px);
   }
 }
+
+/* Spotify action for the selected song */
+#pick-spotify {
+  margin: .47rem 0 -.7rem 1.15rem;
+  color: var(--accent);
+  font-size: .9rem;
+}
+#pick-spotify:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 580px) {
+  #pick-spotify { display: flex; margin: .7rem 0 -.7rem; }
+}

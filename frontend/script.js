@@ -679,6 +679,7 @@ function showPick(song) {
   $("#pick-cover").replaceChildren(createSleeve(song));
   $("#picked-title").textContent = song.title;
   $("#picked-artist").textContent = song.artists;
+  $("#pick-spotify").onclick = () => openSpotify(song.title, song.artists);
   document.title = `${song.title} — ${song.artists} · Resonance`;
   animateIn($(".pick"));
   $("#picked-title").focus({preventScroll: true});
