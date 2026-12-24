@@ -15,7 +15,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 app.mount(
-    "/app",
+    "/resonance",
     StaticFiles(directory="frontend",html=True),
     name='frontend'
 )
