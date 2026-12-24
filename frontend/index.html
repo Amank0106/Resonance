@@ -112,9 +112,12 @@
           <button type="button" class="text-button" id="change">Change song
             <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg>
           </button>
-          <button type="button" class="spotify-btn" id="pick-spotify">
-            <span>Open in Spotify</span>
-            <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg>
+          <button type="button" class="spotify-btn" id="pick-spotify" title="Search for this song on Spotify in a new tab">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11" fill="var(--accent)"/>
+              <path d="M9.5 6.9 17.3 12l-7.8 5.1Z" fill="var(--ground)"/>
+            </svg>
+            <span>Play on Spotify</span>
           </button>
         </div>
         <button id="previous" type="button" class="text-button" hidden>
@@ -133,10 +136,18 @@
     <noscript>Enable JavaScript to search for music.</noscript>
   </main>
 
-  <footer class="wrap">
-    <span>Built by <strong>Aman Kumar</strong></span>
-    <span>Powered by <strong>Word2Vec</strong></span>
-  </footer>
+<footer class="wrap">
+  <span>Built by <strong>Aman Kumar</strong></span>
+  <a href="https://github.com/Amank0106"
+     target="_blank"
+     rel="noopener noreferrer"
+     class="text-button">
+    GitHub
+    <svg class="icon" aria-hidden="true">
+      <use href="#diagonal"/>
+    </svg>
+  </a>
+</footer>
 
   <template id="row">
     <span class="metadata">
@@ -157,12 +168,13 @@
           <span class="artist" dir="auto"></span>
         </span>
       </button>
-      <button class="spotify-btn" type="button">
-    <span>Open in Spotify</span>
-    <svg class="icon" aria-hidden="true">
-        <use href="#diagonal"/>
-    </svg>
-</button>
+      <button class="spotify-btn" type="button" title="Search for this song on Spotify in a new tab">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" fill="var(--accent)"/>
+          <path d="M9.5 6.9 17.3 12l-7.8 5.1Z" fill="var(--ground)"/>
+        </svg>
+        <span>Play on Spotify</span>
+      </button>
     </li>
   </template>
 </body>
