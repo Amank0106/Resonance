@@ -2,12 +2,13 @@ from rapidfuzz import process, utils, fuzz
 import pandas as pd
 class Search():
     def __init__(self,song_df):
-        self.song_df=song_df['title'].unique()
+        self.song_df=song_df
+        self.title =self.song_df['title'].unique()
 
     def fuzzysearch(self,query):
         results=process.extract(  
             query,
-            self.song_df['title'],
+            self.title,
             scorer=fuzz.WRatio,
             limit=5,
             processor=utils.default_process)
