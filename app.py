@@ -5,6 +5,7 @@ from recommendor import Recommendor
 from search import Search
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 
 app =FastAPI(title="music_recommendor",
     version="1.0.0")
@@ -22,7 +23,7 @@ app.mount(
 
 @app.get('/')
 def home():
-    return {"message":"ready for some music !!!!"}
+    return RedirectResponse(url="/resonance/")
 
 model=KeyedVectors.load("model/embeddings.kv")
 song_df=pd.read_csv("data/song.csv",dtype={"id":str})
