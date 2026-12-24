@@ -4,6 +4,7 @@ import pandas as pd
 from recommendor import Recommendor
 from search import Search
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import staticfiles
 
 app =FastAPI(title="music_recommendor",
     version="1.0.0")
@@ -12,6 +13,13 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"]
+)
+app.mount(
+    "/app",
+    staticfiles(directory="frontend",html=True),
+    name='frontend'
+
+
 )
 
 @app.get('/')

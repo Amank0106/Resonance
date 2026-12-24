@@ -1,7 +1,7 @@
 "use strict";
 
 // Set this to your production API URL, or "" for same-origin FastAPI routes.
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "";
 const RESULT_LIMIT = 10;
 const $ = selector => document.querySelector(selector);
 
