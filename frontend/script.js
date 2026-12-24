@@ -2,7 +2,7 @@
 
 // Set this to your production API URL, or "" for same-origin FastAPI routes.
 const API_BASE_URL = "";
-const RESULT_LIMIT = 10;
+const RESULT_LIMIT = 20;
 const $ = selector => document.querySelector(selector);
 function openSpotify(title, artist) {
   const query = encodeURIComponent(`${title} ${artist}`.trim());
