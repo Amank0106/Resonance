@@ -5,8 +5,8 @@ const API_BASE_URL = "";
 const RESULT_LIMIT = 10;
 const $ = selector => document.querySelector(selector);
 function openSpotify(title, artist) {
-    const query = encodeURIComponent(`${title} ${artist}`);
-    window.open(`https://open.spotify.com/search/${query}`, "_blank");
+  const query = encodeURIComponent(`${title} ${artist}`.trim());
+  window.open(`https://open.spotify.com/search/${query}`, "_blank", "noopener,noreferrer");
 }
 
 // ---------- Original sleeve illustrations ----------
@@ -552,13 +552,19 @@ function loadRecent() {
   }
 }
 
-function rememberSong(song, goingBack) {
+function rememberSong(song, goingBack, fromLink) {
   if (!goingBack && currentSong && currentSong.id !== song.id) {
     previousSongs.push(currentSong);
     if (previousSongs.length > 20) previousSongs.shift();
   }
   currentSong = song;
   $("#previous").hidden = previousSongs.length === 0;
+  // Wait for the API to accept a shared ID before saving it to recent picks.
+  if (!fromLink) saveRecentSong(song);
+}
+
+function saveRecentSong(song) {
+  if (!song.title || !song.artists) return;
   recent = [song, ...recent.filter(item => item.id !== song.id)].slice(0, 5);
   try {
     localStorage.setItem(historyKey, JSON.stringify(recent));
@@ -594,6 +600,114 @@ historyButton.addEventListener("click", () => {
 $("#previous").addEventListener("click", () => {
   if (previousSongs.length) selectSong(previousSongs.pop(), true);
 });
+
+// ---------- Share the current record ----------
+
+const shareButton = $("#share");
+const shareLabel = $("#share-label");
+const copyDialog = $("#copy-dialog");
+const copyURL = $("#copy-url");
+let shareTimer;
+let shareAttempt = 0;
+
+function setShareFeedback(copied = false) {
+  clearTimeout(shareTimer);
+  shareButton.classList.toggle("copied", copied);
+  shareLabel.textContent = copied ? "Link copied!" : "Share";
+  if (copied) shareTimer = setTimeout(() => setShareFeedback(), 2000);
+}
+
+function resetShare() {
+  shareAttempt++;
+  setShareFeedback();
+  if (copyDialog.open) copyDialog.close();
+}
+
+// The recommendation endpoint returns the neighbours, not the pick's metadata.
+// Use the existing home link so shared URLs follow the deployed origin and path.
+function songURL(song) {
+  const url = new URL($("#home").href);
+  url.searchParams.set("song", song.id);
+  if (song.title) url.searchParams.set("title", song.title);
+  if (song.artists) url.searchParams.set("artist", song.artists);
+  return url;
+}
+
+function syncSongURL(song) {
+  const url = new URL(location.href);
+  for (const key of ["song", "title", "artist", "artists"]) url.searchParams.delete(key);
+  if (song) {
+    for (const [key, value] of songURL(song).searchParams) url.searchParams.set(key, value);
+  }
+  if (url.href !== location.href) history.replaceState(history.state, "", url.href);
+}
+
+async function shareSong() {
+  const song = currentSong;
+  if (!song) return;
+  const attempt = ++shareAttempt;
+  const link = songURL(song).href;
+  const description = song.title
+    ? song.title + (song.artists ? " by " + song.artists : "")
+    : "this song";
+  const data = {
+    title: "Resonance",
+    text: `Discover songs like ${description} on Resonance.`,
+    url: link
+  };
+
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share(data);
+      return;
+    } catch (error) {
+      // Cancelling the system share sheet should never change the clipboard.
+      if (error.name === "AbortError" || attempt !== shareAttempt) return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(link);
+    if (attempt === shareAttempt) setShareFeedback(true);
+  } catch {
+    if (attempt !== shareAttempt) return;
+    if (typeof copyDialog.showModal !== "function") {
+      window.prompt("Copy this song link", link);
+      return;
+    }
+    copyURL.value = link;
+    copyDialog.showModal();
+    copyURL.select();
+  }
+}
+
+shareButton.addEventListener("click", shareSong);
+copyURL.addEventListener("click", () => copyURL.select());
+$("#pick-spotify").addEventListener("click", () => {
+  if (currentSong?.title) openSpotify(currentSong.title, currentSong.artists);
+});
+
+function invalidSharedSong() {
+  returnHome();
+  focusSearch();
+  showNotice(searchNotice, "This song link isn’t available. Search for another song.");
+  openSearchPanel();
+}
+
+function openSharedSong() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("song")) return;
+  const id = params.get("song").trim();
+  // Keep leading zeros. FastAPI checks that the ID exists in the catalogue.
+  if (params.getAll("song").length !== 1 || !id || /[\s\u0000-\u001f\u007f]/u.test(id)) {
+    invalidSharedSong();
+    return;
+  }
+  const known = recent.find(song => song.id === id);
+  const title = known?.title || params.get("title")?.trim() || "";
+  const artists = known?.artists || params.get("artist")?.trim() || params.get("artists")?.trim() || "";
+  selectSong({ id, title, artists }, false, true);
+}
 
 // ---------- Selection and recommendations ----------
 
@@ -647,7 +761,7 @@ function renderRecommendations(songs) {
   animateIn(gallery);
 }
 
-async function fetchRecommendations(song) {
+async function fetchRecommendations(song, fromLink = false) {
   recommendationRequest?.abort();
   const request = new AbortController();
   recommendationRequest = request;
@@ -655,15 +769,21 @@ async function fetchRecommendations(song) {
 
   try {
     const songs = await requestSongs("/recommendation", { song_id: song.id, k: RESULT_LIMIT }, request);
-    if (request === recommendationRequest) renderRecommendations(songs);
+    if (request !== recommendationRequest) return;
+    if (fromLink) saveRecentSong(song);
+    renderRecommendations(songs);
   } catch (error) {
     if (request !== recommendationRequest) return;
     gallery.replaceChildren();
     gallery.setAttribute("aria-busy", "false");
+    if (fromLink && [400, 404, 422].includes(error.status)) {
+      invalidSharedSong();
+      return;
+    }
     summary.textContent = "";
     const retry = () => {
       $("#picked-title").focus({preventScroll: true});
-      fetchRecommendations(song);
+      fetchRecommendations(song, fromLink);
     };
     showNotice(feedback, errorMessage(error, true), retry);
   } finally {
@@ -677,30 +797,33 @@ function showPick(song) {
   document.body.classList.add("exploring");
   $("#compact-search").append(searchBox);
   $("#pick-cover").replaceChildren(createSleeve(song));
-  $("#picked-title").textContent = song.title;
+  $("#picked-title").textContent = song.title || "Shared song";
   $("#picked-artist").textContent = song.artists;
-  $("#pick-spotify").onclick = () => openSpotify(song.title, song.artists);
-  document.title = `${song.title} — ${song.artists} · Resonance`;
+  $("#pick-spotify").hidden = !song.title;
+  const heading = [song.title || "Shared song", song.artists].filter(Boolean).join(" — ");
+  document.title = `${heading} · Resonance`;
   animateIn($(".pick"));
   $("#picked-title").focus({preventScroll: true});
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: reduce ? "instant" : "smooth" });
 }
 
-function selectSong(song, goingBack = false) {
+function selectSong(song, goingBack = false, fromLink = false) {
   closeHistory();
   clearSearch();
-  rememberSong(song, goingBack);
+  resetShare();
+  rememberSong(song, goingBack, fromLink);
+  syncSongURL(song);
   const firstPick = !$("#start").hidden;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (firstPick && document.startViewTransition && !reduce) {
+  if (firstPick && !fromLink && document.startViewTransition && !reduce) {
     document.startViewTransition(() => {
       if (currentSong === song) showPick(song);
     });
   } else {
     showPick(song);
   }
-  fetchRecommendations(song);
+  fetchRecommendations(song, fromLink);
 }
 
 function focusSearch() {
@@ -714,6 +837,12 @@ $("#change").addEventListener("click", focusSearch);
 $("#home").addEventListener("click", event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
+  returnHome();
+});
+
+function returnHome() {
+  resetShare();
+  syncSongURL(null);
   closeHistory();
   clearSearch();
   recommendationRequest?.abort();
@@ -727,7 +856,7 @@ $("#home").addEventListener("click", event => {
   document.title = "Resonance — Music Discovery";
   window.scrollTo(0, 0);
   animateIn($(".hero"));
-});
+}
 
 function closeOutside(event) {
   if (!searchBox.contains(event.target)) closeSearch();
@@ -737,7 +866,7 @@ function closeOutside(event) {
 document.addEventListener("pointerdown", closeOutside);
 document.addEventListener("focusin", closeOutside);
 document.addEventListener("keydown", event => {
-  if (event.isComposing) return;
+  if (event.isComposing || copyDialog.open) return;
   if (event.key === "Escape") {
     if (!recentPanel.hidden) {
       closeHistory();
@@ -752,3 +881,5 @@ document.addEventListener("keydown", event => {
     focusSearch();
   }
 });
+
+openSharedSong();

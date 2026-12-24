@@ -38,7 +38,7 @@ def search_input(query:str):
     return results.reset_index().to_dict(orient='records')
 
 @app.get('/recommendation')
-def recommend(song_id:str,k:int=10):
+def recommend(song_id:str,k:int=20):
     result=recommendor.print_recomendation(song_id,k)
     return result.reset_index().to_dict(orient='records')
 
