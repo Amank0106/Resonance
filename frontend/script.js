@@ -4,6 +4,10 @@
 const API_BASE_URL = "";
 const RESULT_LIMIT = 10;
 const $ = selector => document.querySelector(selector);
+function openSpotify(title, artist) {
+    const query = encodeURIComponent(`${title} ${artist}`);
+    window.open(`https://open.spotify.com/search/${query}`, "_blank");
+}
 
 // ---------- Original sleeve illustrations ----------
 
@@ -633,6 +637,10 @@ function renderRecommendations(songs) {
     button.setAttribute("aria-label", `Find similar songs to ${song.title} by ${song.artists}`);
     button.querySelector(".jacket").append(createSleeve(song));
     button.addEventListener("click", () => selectSong(song));
+    const spotifyBtn = card.querySelector(".spotify-btn");
+    spotifyBtn?.addEventListener("click", () => {
+      openSpotify(song.title, song.artists);
+    });
     gallery.append(card);
   }
   gallery.setAttribute("aria-busy", "false");
