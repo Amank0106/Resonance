@@ -6,7 +6,7 @@ Search for a song, pick the artist, and explore **20 recommendations** based on 
 
 I trained Word2Vec on playlist sequences and implemented the **cosine similarity and top-k search** in Python and NumPy. FastAPI serves both the recommendation API and the HTML, CSS and JavaScript frontend on Render.
 
-<!-- Add the public Render URL ending in /resonance/ here. -->
+link-https://resonance-5pml.onrender.com/resonance
 
 ## Preview
 
